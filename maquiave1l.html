@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maquiavel: A Ética do Poder</title>
+    <style>
+        :root {
+            --vinho: #5e0b15;
+            --dourado: #d4af37;
+            --preto: #1a1a1a;
+            --creme: #f5f5dc;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background-color: var(--preto);
+            color: var(--creme);
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        header {
+            background-color: var(--vinho);
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 4px solid var(--dourado);
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            padding: 2rem;
+        }
+
+        h1, h2 { color: var(--dourado); }
+
+        .game-card {
+            background: #2a2a2a;
+            border: 2px solid var(--dourado);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .scenario-box {
+            min-height: 100px;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+
+        button {
+            background-color: var(--vinho);
+            color: white;
+            border: 1px solid var(--dourado);
+            padding: 12px 24px;
+            margin: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: 'Georgia', serif;
+            font-size: 1rem;
+            width: 80%;
+        }
+
+        button:hover {
+            background-color: var(--dourado);
+            color: var(--preto);
+        }
+
+        .hidden { display: none; }
+
+        #over-title { font-size: 2rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Nicolau Maquiavel</h1>
+    <p>O simulador da Ética Política</p>
+</header>
+
+<div class="container">
+    <section id="intro">
+        <h2>A Verdade Efetiva</h2>
+        <p>Esqueça como o mundo "deveria" ser. Para Maquiavel, a política exige que o Príncipe aprenda a não ser bom quando a necessidade assim o exigir. Você consegue manter o Estado ou será derrubado?</p>
+    </section>
+
+    <div class="game-card" id="game-box">
+        <div class="stats">
+            <span>🏛️ Estabilidade: <span id="stat-est">50</span></span>
+            <span>👥 Popularidade: <span id="stat-pop">50</span></span>
+        </div>
+        
+        <div class="scenario-box">
+            <p id="scenario-text">Carregando primeiro desafio...</p>
+        </div>
+        
+        <div id="options">
+            <button onclick="makeChoice(1)" id="btn1">Opção 1</button>
+            <button onclick="makeChoice(2)" id="btn2">Opção 2</button>
+        </div>
+    </div>
+    
+    <div id="game-over" class="game-card hidden">
+        <h3 id="over-title">Fim de Jogo</h3>
+        <p id="over-text"></p>
+        <button onclick="resetGame()">Tentar Novamente</button>
+    </div>
+</div>
+
+<script>
+    let stability = 50;
+    let popularity = 50;
+    let currentStep = 0;
+
+    const scenarios = [
+        {
+            text: "Cenário 1: O povo está passando fome devido a uma colheita ruim. O que você faz?",
+            opt1: "Dar o trigo das reservas (Aumenta Popularidade, mas reduz recursos do Estado)",
+            opt2: "Guardar trigo para o exército (Mantém a força militar, mas o povo se revolta)",
+            res1: { est: -15, pop: 25 },
+            res2: { est: 15, pop: -20 }
+        },
+        {
+            text: "Cenário 2: Mercenários inimigos estão nas fronteiras. Eles aceitam suborno para ir embora.",
+            opt1: "Pagar o suborno (Gasta dinheiro e mostra fraqueza para vizinhos)",
+            opt2: "Enfrentá-los com uma milícia local (Risco de guerra, mas gera respeito)",
+            res1: { est: -20, pop: 5 },
+            res2: { est: 25, pop: -10 }
+        },
+        {
+            text: "Cenário 3: Um aliado importante traiu sua confiança. Como agir?",
+            opt1: "Perdoar publicamente (Mostra bondade, mas encoraja novos traidores)",
+            opt2: "Eliminar o traidor exemplarmente (Garante ordem, mas gera temor)",
+            res1: { est: -25, pop: 15 },
+            res2: { est: 30, pop: -15 }
+        },
+        {
+            text: "Cenário 4: Você conquistou uma nova província. O povo lá ama as antigas leis deles.",
+            opt1: "Deixar que vivam com suas leis (Paz imediata, mas difícil de governar)",
+            opt2: "Impor suas próprias leis e presença (Controle total, mas gera ódio)",
+            res1: { est: -10, pop: 20 },
+            res2: { est: 30, pop: -30 }
+        },
+        {
+            text: "Cenário 5: Uma conspiração de nobres foi descoberta. O que fazer?",
+            opt1: "Levar a julgamento lento (Justiça moral, mas perigoso)",
+            opt2: "Agir com rapidez e violência (Crueldade bem empregada para salvar o Estado)",
+            res1: { est: -30, pop: 10 },
+            res2: { est: 40, pop: -20 }
+        }
+    ];
+
+    function updateUI() {
+        document.getElementById('stat-est').innerText = stability;
+        document.getElementById('stat-pop').innerText = popularity;
+
+        if (stability <= 0) {
+            endGame("DERROTA: Você foi deposto por um golpe. Faltou 'Virtù' (habilidade política) para manter as rédeas do poder.");
+        } else if (popularity <= 0) {
+            endGame("DERROTA: O povo se revoltou e você foi morto. Maquiavel avisa: 'O Príncipe deve evitar ser odiado'.");
+        } else if (currentStep >= scenarios.length) {
+            endGame("VITÓRIA! Você manteve o Estado seguro. Você entendeu que a ética do Príncipe é garantir a ordem, mesmo com escolhas difíceis.");
+        } else {
+            document.getElementById('scenario-text').innerText = scenarios[currentStep].text;
+            document.getElementById('btn1').innerText = scenarios[currentStep].opt1;
+            document.getElementById('btn2').innerText = scenarios[currentStep].opt2;
+        }
+    }
+
+    function makeChoice(num) {
+        let res = num === 1 ? scenarios[currentStep].res1 : scenarios[currentStep].res2;
+        stability += res.est;
+        popularity += res.pop;
+        currentStep++;
+        updateUI();
+    }
+
+    function endGame(msg) {
+        document.getElementById('game-box').classList.add('hidden');
+        document.getElementById('game-over').classList.remove('hidden');
+        document.getElementById('over-text').innerText = msg;
+    }
+
+    function resetGame() {
+        stability = 50;
+        popularity = 50;
+        currentStep = 0;
+        document.getElementById('game-box').classList.remove('hidden');
+        document.getElementById('game-over').classList.add('hidden');
+        updateUI();
+    }
+
+    // Inicializa o jogo
+    updateUI();
+</script>
+
+</body>
+</html>
